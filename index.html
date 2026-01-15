@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Irrigation Monitoring Simulator</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-droplet brand-icon"></i>
+                <h2>AgriFlow <span class="badge">IoT</span></h2>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-view="dashboard">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-view="crops">
+                    <i class="fa-solid fa-seedling"></i> Crops Data
+                </a>
+                <a href="#" class="nav-item" data-view="calculator">
+                    <i class="fa-solid fa-calculator"></i> Calculator
+                </a>
+                <a href="#" class="nav-item" data-view="reports">
+                    <i class="fa-solid fa-file-contract"></i> Case Studies
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="connection-status">
+                    <span class="status-dot online"></span> System Online
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-bar">
+                <div class="header-left">
+                    <h1>Irrigation Dashboard</h1>
+                    <p class="subtitle">Real-time monitoring & control</p>
+                </div>
+                <div class="header-right">
+                    <button id="theme-toggle" class="icon-btn" title="Toggle Theme">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                    <button id="export-btn" class="primary-btn">
+                        <i class="fa-solid fa-download"></i> Export Data (CSV)
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view-section active">
+                
+                <!-- Status Cards -->
+                <div class="grid-cards">
+                    <div class="card status-card">
+                        <div class="card-icon moisture">
+                            <i class="fa-solid fa-water"></i>
+                        </div>
+                        <div class="card-info">
+                            <h3>Soil Moisture</h3>
+                            <div class="value-unit">
+                                <span id="soil-moisture-val">--</span>%
+                            </div>
+                            <span class="trend up"><i class="fa-solid fa-arrow-trend-up"></i> Stable</span>
+                        </div>
+                    </div>
+
+                    <div class="card status-card">
+                        <div class="card-icon temp">
+                            <i class="fa-solid fa-temperature-half"></i>
+                        </div>
+                        <div class="card-info">
+                            <h3>Temperature</h3>
+                            <div class="value-unit">
+                                <span id="temp-val">--</span>°C
+                            </div>
+                            <span class="trend down"><i class="fa-solid fa-arrow-trend-down"></i> Normal</span>
+                        </div>
+                    </div>
+
+                    <div class="card status-card">
+                        <div class="card-icon pump">
+                            <i class="fa-solid fa-faucet-drip"></i>
+                        </div>
+                        <div class="card-info">
+                            <h3>Water Pump</h3>
+                            <div class="value-unit">
+                                <span id="pump-status">OFF</span>
+                            </div>
+                            <span class="status-text">Automated</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="pump-toggle">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+
+                    <div class="card status-card warning">
+                        <div class="card-icon system">
+                            <i class="fa-solid fa-server"></i>
+                        </div>
+                        <div class="card-info">
+                            <h3>System Health</h3>
+                            <div class="value-unit">
+                                <span id="system-health">Good</span>
+                            </div>
+                            <span class="alert-count" id="alert-count">0 Active Alerts</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Charts Area -->
+                <div class="grid-charts">
+                    <div class="card chart-card full-width">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-area"></i> Live Sensor Data</h3>
+                            <div class="sim-controls">
+                                <span class="control-label">Simulation Mode:</span>
+                                <button class="sim-btn" onclick="simulator.toggleFailure('sensor')">Sensor Fail</button>
+                                <button class="sim-btn" onclick="simulator.toggleFailure('network')">Network Loss</button>
+                                <button class="sim-btn" onclick="simulator.toggleDryRun()">Dry Run</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="mainChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Alerts -->
+                <div class="card alert-panel">
+                    <h3><i class="fa-solid fa-bell"></i> System Alerts Log</h3>
+                    <ul id="alert-list" class="alert-list">
+                        <!-- Alerts will be injected here -->
+                        <li class="alert-item info">
+                            <span class="time">Now</span>
+                            <span class="msg">System initialized...</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Crops Data View -->
+            <div id="crops-view" class="view-section hidden">
+                <div class="card">
+                    <h3>Crop Water Requirements</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Crop Name</th>
+                                <th>Growth Stage</th>
+                                <th>Daily Water Need (mm)</th>
+                                <th>Ideal Moisture %</th>
+                                <th>Standard Harvest Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Wheat</td>
+                                <td>Flowering</td>
+                                <td>4.5 - 5.5</td>
+                                <td>60% - 70%</td>
+                                <td>110-130 Days</td>
+                            </tr>
+                            <tr>
+                                <td>Rice</td>
+                                <td>Vegetative</td>
+                                <td>6.0 - 10.0</td>
+                                <td>Saturation</td>
+                                <td>90-150 Days</td>
+                            </tr>
+                            <tr>
+                                <td>Tomato</td>
+                                <td>Fruiting</td>
+                                <td>3.0 - 4.0</td>
+                                <td>60% - 80%</td>
+                                <td>60-80 Days</td>
+                            </tr>
+                            <tr>
+                                <td>Cotton</td>
+                                <td>Boll Development</td>
+                                <td>4.0 - 6.0</td>
+                                <td>50% - 60%</td>
+                                <td>150-180 Days</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Calculator View -->
+            <div id="calculator-view" class="view-section hidden">
+                <div class="card calculator-card">
+                    <h3><i class="fa-solid fa-calculator"></i> Water Usage Calculator</h3>
+                    <div class="input-group">
+                        <label>Farm Area (Acres)</label>
+                        <input type="number" id="calc-area" value="1">
+                    </div>
+                    <div class="input-group">
+                        <label>Crop Type</label>
+                        <select id="calc-crop">
+                            <option value="4000">Rice (High Usage)</option>
+                            <option value="500">Tomato (Medium)</option>
+                            <option value="350">Wheat (Low)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Irrigation Efficiency (%)</label>
+                        <input type="number" id="calc-efficiency" value="85">
+                    </div>
+                    <button class="primary-btn" onclick="calculateUsage()">Calculate</button>
+                    
+                    <div id="calc-result" class="result-box hidden">
+                        <h4>Estimated Usage:</h4>
+                        <p class="big-number"><span id="result-liters">0</span> Liters</p>
+                        <p class="sub-text">Total per season</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports View -->
+            <div id="reports-view" class="view-section hidden">
+                <div class="card">
+                    <h3>Downloadable Case Study & Reports</h3>
+                    <p>Analyze system performance and failure modes.</p>
+                    <div class="report-list">
+                        <div class="report-item">
+                            <div class="report-icon"><i class="fa-solid fa-file-pdf"></i></div>
+                            <div class="report-details">
+                                <h4>Monthly Efficiency Report</h4>
+                                <p>Analysis of pump cycles and water savings.</p>
+                            </div>
+                            <button class="download-btn" onclick="downloadDummyReport('monthly')"><i class="fa-solid fa-download"></i></button>
+                        </div>
+                        <div class="report-item">
+                            <div class="report-icon"><i class="fa-solid fa-file-csv"></i></div>
+                            <div class="report-details">
+                                <h4>Sensor Failure Logs</h4>
+                                <p>Detailed log of simulated sensor glitches.</p>
+                            </div>
+                            <button class="download-btn" onclick="downloadDummyReport('failures')"><i class="fa-solid fa-download"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="toast-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
